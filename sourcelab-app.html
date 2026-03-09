@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SourceLab AI Studios</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --dark: #1A1A1A; --near-black: #0F1114; --orange: #FF6B35;
+  --orange-hover: #E85A25; --light: #F0F0F0; --mid-gray: #666;
+  --light-gray: #999; --card-bg: #F7F7F7; --border: #E5E5E5;
+  --white: #FFFFFF; --green: #22C55E; --amber: #F59E0B; --red: #EF4444;
+}
+html { font-size: 16px; }
+body {
+  font-family: 'Inter', -apple-system, sans-serif; color: var(--dark);
+  background: var(--near-black); min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ===== PASSWORD GATE ===== */
+#login-screen {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 100vh; padding: 2rem;
+}
+.login-box {
+  background: var(--white); border-radius: 16px; padding: 3rem;
+  max-width: 400px; width: 100%; text-align: center;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+}
+.login-logo { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 0.25rem; }
+.login-logo span { color: var(--orange); }
+.login-sub { font-size: 0.8rem; font-weight: 500; letter-spacing: 0.15em; color: var(--light-gray); margin-bottom: 2rem; }
+.login-input {
+  width: 100%; padding: 0.875rem 1rem; border: 2px solid var(--border);
+  border-radius: 10px; font-size: 1rem; font-family: inherit;
+  text-align: center; letter-spacing: 0.1em; transition: border-color 0.2s;
+}
+.login-input:focus { outline: none; border-color: var(--orange); }
+.login-input.error { border-color: var(--red); animation: shake 0.4s; }
+@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+.login-btn {
+  width: 100%; margin-top: 1rem; padding: 0.875rem; background: var(--orange);
+  color: white; border: none; border-radius: 10px; font-size: 1rem;
+  font-weight: 600; cursor: pointer; font-family: inherit; transition: background 0.2s;
+}
+.login-btn:hover { background: var(--orange-hover); }
+.login-error { color: var(--red); font-size: 0.85rem; margin-top: 0.75rem; min-height: 1.2em; }
+
+/* ===== SESSION PICKER ===== */
+#picker-screen { display: none; min-height: 100vh; padding: 2rem; }
+.picker-header {
+  max-width: 800px; margin: 0 auto 2rem; text-align: center; padding-top: 3rem;
+}
+.picker-logo { font-size: 1.5rem; font-weight: 700; color: var(--light); letter-spacing: -0.5px; }
+.picker-logo span { color: var(--orange); }
+.picker-tagline { color: var(--light-gray); font-size: 0.85rem; margin-top: 0.25rem; }
+.picker-title { color: var(--light); font-size: 1.75rem; font-weight: 700; margin-top: 2rem; letter-spacing: -0.3px; }
+.picker-subtitle { color: var(--mid-gray); font-size: 1rem; margin-top: 0.5rem; }
+.sessions-grid {
+  max-width: 800px; margin: 0 auto; display: grid;
+  grid-template-columns: repeat(2, 1fr); gap: 1rem;
+}
+@media(max-width:640px){ .sessions-grid{grid-template-columns:1fr;} }
+.session-pick-card {
+  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 12px; padding: 1.5rem; cursor: pointer; transition: all 0.2s;
+}
+.session-pick-card:hover {
+  border-color: var(--orange); background: rgba(255,107,53,0.06);
+  transform: translateY(-2px);
+}
+.spc-num { font-size: 0.8rem; font-weight: 700; color: var(--orange); }
+.spc-title { font-size: 1.05rem; font-weight: 600; color: var(--light); margin: 0.35rem 0; }
+.spc-build { font-size: 0.85rem; color: var(--light-gray); line-height: 1.5; }
+.spc-duration { font-size: 0.75rem; color: var(--mid-gray); margin-top: 0.5rem; }
+
+/* ===== LESSON VIEW ===== */
+#lesson-screen { display: none; min-height: 100vh; background: var(--white); }
+
+.lesson-topbar {
+  position: sticky; top: 0; z-index: 50; background: var(--near-black);
+  border-bottom: 1px solid rgba(255,255,255,0.06); padding: 0 1.5rem; height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.topbar-left { display: flex; align-items: center; gap: 1rem; }
+.topbar-back {
+  background: none; border: none; color: var(--light-gray); cursor: pointer;
+  font-size: 0.85rem; font-family: inherit; font-weight: 500; padding: 0.4rem 0.75rem;
+  border-radius: 6px; transition: all 0.2s;
+}
+.topbar-back:hover { background: rgba(255,255,255,0.06); color: var(--light); }
+.topbar-session { color: var(--light); font-size: 0.9rem; font-weight: 600; }
+
+.topbar-right { display: flex; align-items: center; gap: 1rem; }
+.timer-display {
+  font-size: 0.85rem; font-weight: 600; font-variant-numeric: tabular-nums;
+  padding: 0.35rem 0.75rem; border-radius: 6px; transition: all 0.5s;
+}
+.timer-green { color: var(--green); background: rgba(34,197,94,0.1); }
+.timer-amber { color: var(--amber); background: rgba(245,158,11,0.15); }
+.timer-red { color: var(--red); background: rgba(239,68,68,0.15); }
+
+.tts-toggle {
+  background: none; border: 1px solid rgba(255,255,255,0.12); color: var(--light-gray);
+  padding: 0.35rem 0.75rem; border-radius: 6px; cursor: pointer; font-size: 0.8rem;
+  font-family: inherit; font-weight: 500; transition: all 0.2s;
+}
+.tts-toggle:hover { border-color: var(--orange); color: var(--light); }
+.tts-toggle.active { border-color: var(--orange); color: var(--orange); background: rgba(255,107,53,0.1); }
+
+/* Timer progress bar */
+.timer-bar { height: 3px; background: rgba(0,0,0,0.06); }
+.timer-bar-fill { height: 100%; transition: width 1s linear, background-color 2s; width: 0%; }
+
+/* Lesson content area */
+.lesson-body { max-width: 720px; margin: 0 auto; padding: 2.5rem 1.5rem 6rem; }
+
+/* Phase indicator */
+.phase-indicator {
+  display: flex; gap: 0.35rem; margin-bottom: 2rem; flex-wrap: wrap;
+}
+.phase-dot {
+  height: 4px; border-radius: 2px; flex: 1; min-width: 40px;
+  background: var(--border); transition: background 0.3s;
+}
+.phase-dot.completed { background: var(--orange); }
+.phase-dot.current { background: var(--orange); opacity: 0.6; }
+
+/* Step content */
+.step-phase-label {
+  font-size: 0.7rem; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.15em; color: var(--orange); margin-bottom: 0.5rem;
+}
+.step-title {
+  font-size: 1.5rem; font-weight: 700; letter-spacing: -0.3px;
+  line-height: 1.3; margin-bottom: 1rem;
+}
+.step-time {
+  font-size: 0.8rem; color: var(--light-gray); margin-bottom: 1.5rem;
+  display: flex; align-items: center; gap: 0.5rem;
+}
+.step-time-icon { display: inline-block; width: 14px; height: 14px; opacity: 0.5; }
+.step-content { font-size: 1rem; color: #444; line-height: 1.8; }
+.step-content p { margin-bottom: 1rem; }
+.step-content strong { color: var(--dark); font-weight: 600; }
+
+/* Prompt boxes */
+.prompt-box {
+  background: var(--near-black); color: var(--light); border-radius: 10px;
+  padding: 1.25rem 1.5rem; margin: 1.25rem 0; position: relative;
+  font-size: 0.9rem; line-height: 1.7;
+}
+.prompt-box em { color: var(--orange); font-style: italic; }
+.prompt-copy {
+  position: absolute; top: 0.75rem; right: 0.75rem; background: rgba(255,255,255,0.1);
+  border: none; color: var(--light-gray); padding: 0.3rem 0.7rem; border-radius: 5px;
+  font-size: 0.75rem; cursor: pointer; font-family: inherit; transition: all 0.2s;
+}
+.prompt-copy:hover { background: var(--orange); color: white; }
+.prompt-copy.copied { background: var(--green); color: white; }
+
+/* Tip boxes */
+.tip-box {
+  background: rgba(255,107,53,0.06); border-left: 3px solid var(--orange);
+  border-radius: 0 8px 8px 0; padding: 1rem 1.25rem; margin: 1.25rem 0;
+  font-size: 0.9rem; color: #555; line-height: 1.6;
+}
+.tip-box strong { color: var(--orange); }
+
+/* Checklist */
+.checklist { margin: 1rem 0; }
+.checklist-item {
+  display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.6rem 0;
+  border-bottom: 1px solid rgba(0,0,0,0.04); font-size: 0.95rem; color: #444;
+}
+.checklist-check {
+  width: 20px; height: 20px; border: 2px solid var(--border); border-radius: 5px;
+  cursor: pointer; flex-shrink: 0; margin-top: 2px; transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center;
+}
+.checklist-check.checked { background: var(--orange); border-color: var(--orange); }
+.checklist-check.checked::after { content: '✓'; color: white; font-size: 0.7rem; font-weight: 700; }
+
+/* Nudge banner */
+.nudge-banner {
+  position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
+  background: var(--near-black); color: var(--light); padding: 0.75rem 1.5rem;
+  border-radius: 100px; font-size: 0.85rem; font-weight: 500;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.3); opacity: 0; transition: opacity 0.4s;
+  pointer-events: none; z-index: 40; white-space: nowrap;
+}
+.nudge-banner.visible { opacity: 1; }
+
+/* Nav buttons */
+.step-nav {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border);
+}
+.step-nav-btn {
+  padding: 0.75rem 1.75rem; border-radius: 8px; font-size: 0.95rem;
+  font-weight: 600; cursor: pointer; font-family: inherit; transition: all 0.2s;
+  border: none;
+}
+.step-nav-prev {
+  background: var(--card-bg); color: var(--mid-gray);
+}
+.step-nav-prev:hover { background: var(--border); color: var(--dark); }
+.step-nav-next { background: var(--orange); color: white; }
+.step-nav-next:hover { background: var(--orange-hover); transform: translateY(-1px); }
+.step-nav-finish { background: var(--green); color: white; }
+.step-nav-finish:hover { opacity: 0.9; }
+
+/* Completion screen */
+.completion {
+  text-align: center; padding: 4rem 2rem;
+}
+.completion-icon { font-size: 3rem; margin-bottom: 1rem; }
+.completion h2 { font-size: 1.75rem; font-weight: 700; margin-bottom: 0.5rem; }
+.completion p { font-size: 1.05rem; color: var(--mid-gray); line-height: 1.7; max-width: 500px; margin: 0 auto 2rem; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- ===== LOGIN ===== -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">SourceLab<span>.</span></div>
+    <div class="login-sub">AI STUDIOS</div>
+    <form onsubmit="return handleLogin(event)">
+      <input type="password" id="pw-input" class="login-input" placeholder="Enter access code" autocomplete="off">
+      <button type="submit" class="login-btn">Start Learning →</button>
+    </form>
+    <div class="login-error" id="login-error"></div>
+  </div>
+</div>
+
+<!-- ===== SESSION PICKER ===== -->
+<div id="picker-screen">
+  <div class="picker-header">
+    <div class="picker-logo">SourceLab<span>.</span></div>
+    <div class="picker-tagline">AI STUDIOS</div>
+    <div class="picker-title">Parents & Adults — Month 1</div>
+    <div class="picker-subtitle">Pick a session. Build something real. One hour.</div>
+  </div>
+  <div class="sessions-grid" id="session-grid"></div>
+</div>
+
+<!-- ===== LESSON ===== -->
+<div id="lesson-screen">
+  <div class="lesson-topbar">
+    <div class="topbar-left">
+      <button class="topbar-back" onclick="exitLesson()">← Sessions</button>
+      <span class="topbar-session" id="topbar-title"></span>
+    </div>
+    <div class="topbar-right">
+      <button class="tts-toggle" id="tts-btn" onclick="toggleTTS()">🔊 Listen</button>
+      <div class="timer-display timer-green" id="timer-display">60:00</div>
+    </div>
+  </div>
+  <div class="timer-bar"><div class="timer-bar-fill" id="timer-bar-fill"></div></div>
+  <div class="lesson-body">
+    <div class="phase-indicator" id="phase-indicator"></div>
+    <div id="step-container"></div>
+    <div class="step-nav">
+      <button class="step-nav-btn step-nav-prev" id="prev-btn" onclick="prevStep()">← Back</button>
+      <button class="step-nav-btn step-nav-next" id="next-btn" onclick="nextStep()">Continue →</button>
+    </div>
+  </div>
+  <div class="nudge-banner" id="nudge-banner"></div>
+</div>
+
+<script>
+// ===================================================================
+// CONFIG — Change the password here
+// ===================================================================
+const ACCESS_CODE = "sourcelab2026";
+
+// ===================================================================
+// SESSION DATA — All 8 sessions for Parents & Adults
+// ===================================================================
+const SESSIONS = [
+// ---- SESSION 1 ----
+{
+  id: 1,
+  title: "Your First Real Conversation with AI",
+  build: "A personalized weekly meal plan for your family",
+  audience: "Complete beginners",
+  steps: [
+    {
+      phase: "Orientation", time: "0:00–0:10",
+      title: "AI Is a Conversation, Not a Search Engine",
+      content: `<p>Welcome to your first session. Today you'll build a <strong>personalized weekly meal plan</strong> based on your actual dietary needs, budget, and family preferences.</p>
+<p>Here's the key concept for today: <strong>AI is a conversation, not a search engine.</strong> You talk to it. You give it context. You push back when it's wrong.</p>
+<p>Watch as your facilitator demonstrates the difference. They'll type a bad prompt first:</p>
+<div class="prompt-box">"Give me a meal plan."</div>
+<p>That gets a generic, useless response. Then they'll type a good prompt — one that includes constraints, preferences, and context — and get something actually useful. The difference is visible in 30 seconds.</p>
+<div class="tip-box"><strong>Key insight:</strong> The quality of what you get from AI is directly tied to the quality of what you give it. Vague input = vague output. Specific input = useful output.</div>`
+    },
+    {
+      phase: "Build Phase 1", time: "0:10–0:25",
+      title: "Build Your Context Document",
+      content: `<p>Open a blank note on your computer and answer these 6 questions. Be honest and specific — this is just for you and your AI tool.</p>
+<div class="checklist">
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>How many people are you feeding?</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Any allergies or dietary restrictions?</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>What's your weekly grocery budget?</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Your cooking skill level (1–5)?</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>How many nights a week do you actually cook?</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Any meals your family always requests?</span></div>
+</div>
+<p>Now paste your answers into your AI tool with this prompt:</p>
+<div class="prompt-box"><span class="prompt-copy" onclick="copyPrompt(this)">Copy</span><em>"I'm going to give you information about my family's eating situation. Read it and tell me back what you understood before we do anything else."</em></div>
+<div class="tip-box"><strong>Why this works:</strong> This teaches the foundational skill — give AI your context, then verify it understood before asking it to produce anything. If it gets something wrong, correct it now.</div>`
+    },
+    {
+      phase: "Build Phase 2", time: "0:25–0:45",
+      title: "Build the Meal Plan",
+      content: `<p>Now let's build your meal plan step by step. Do each one in your AI tool before moving to the next.</p>
+<p><strong>Step 1:</strong> Ask for a 5-day dinner plan based on your context.</p>
+<div class="prompt-box"><span class="prompt-copy" onclick="copyPrompt(this)">Copy</span><em>"Based on what you know about my family, give me a 5-day dinner plan for this week. Keep it realistic for my skill level and budget."</em></div>
+<p><strong>Step 2:</strong> Review the output. What's realistic? What's wrong? What would your family actually eat?</p>
+<p><strong>Step 3:</strong> Push back on what doesn't work.</p>
+<div class="prompt-box"><span class="prompt-copy" onclick="copyPrompt(this)">Copy</span><em>"Tuesday won't work — we have soccer practice and need something under 20 minutes. And my kids won't eat [specific food]. Can you adjust?"</em></div>
+<p><strong>Step 4:</strong> Ask for a grocery list.</p>
+<div class="prompt-box"><span class="prompt-copy" onclick="copyPrompt(this)">Copy</span><em>"Now give me a grocery list for this meal plan, organized by store section (produce, dairy, meat, pantry)."</em></div>
+<p><strong>Step 5:</strong> Pick the most complex meal and ask for help.</p>
+<div class="prompt-box"><span class="prompt-copy" onclick="copyPrompt(this)">Copy</span><em>"Give me step-by-step prep instructions for [the Wednesday meal]. Include timing so I know when to start each part."</em></div>
+<div class="tip-box"><strong>This is the skill:</strong> The iterative back-and-forth is what makes AI useful. One prompt rarely gives you what you need. Two or three rounds of feedback gets you something you'll actually use.</div>`
+    },
+    {
+      phase: "Make It Yours", time: "0:45–0:55",
+      title: "Personalize It",
+      content: `<p>Try one more personal request. This is where AI gets surprisingly good — handling the specific, messy reality of your actual life.</p>
+<p>Pick whichever applies to you:</p>
+<div class="prompt-box"><span class="prompt-copy" onclick="copyPrompt(this)">Copy</span><em>"My daughter is a picky eater who only likes pasta and chicken nuggets. Can you modify Wednesday's meal to sneak in vegetables she won't notice?"</em></div>
+<p>Or try your own version — whatever the real constraint is in your household. The point is to experience the back-and-forth that makes AI a tool you'll actually return to.</p>
+<div class="tip-box"><strong>Common mistake:</strong> Typing one-sentence prompts and being disappointed. Be specific. Give context. The more you put in, the more you get out.</div>`
+    },
+    {
+      phase: "Takeaway", time: "0:55–1:00",
+      title: "Save Your Work",
+      content: `<p>You just built a personalized meal plan, grocery list, and prep instructions in under an hour. That's yours — and you'll use it this week.</p>
+<div class="checklist">
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Screenshot or export your meal plan</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Save your grocery list somewhere you'll find it</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Save this conversation so you can return to it next week</span></div>
+</div>
+<p><strong>What you learned today:</strong></p>
+<p>AI is a conversation. Give it context first. Verify it understood. Push back when it's wrong. Iterate until it's useful. That's the entire skill — and everything else builds on it.</p>
+<div class="tip-box"><strong>The "tell me back what you understood" technique</strong> is the single most important thing from today. Use it every time you start a new AI conversation about something important.</div>`
+    }
+  ]
+},
+// ---- SESSION 2 ----
+{
+  id: 2,
+  title: "AI as Your Research Partner",
+  build: "A structured comparison for a real decision you're facing",
+  audience: "Overwhelmed Googlers",
+  steps: [
+    {
+      phase: "Orientation", time: "0:00–0:08",
+      title: "Use AI to Think Before You Use It to Answer",
+      content: `<p>Today you'll build a <strong>structured comparison document</strong> for a real decision you're facing — a major purchase, a school choice, a vacation plan, a home improvement project.</p>
+<p>Think about how research usually goes: you open Google, end up with 47 tabs, conflicting reviews, sponsored content, and analysis paralysis.</p>
+<p>AI doesn't replace research. It helps you <strong>think through</strong> research. Structure your criteria. Identify what matters. Get organized before you buy anything.</p>
+<div class="tip-box"><strong>Key concept:</strong> Use AI to think before you use it to answer. The best results come when you ask AI to help you figure out the right questions, not just give you answers.</div>`
+    },
+    {
+      phase: "Build Phase 1", time: "0:08–0:20",
+      title: "Frame Your Decision",
+      content: `<p>Think about a real decision you need to make. What are you trying to decide? Write it down.</p>
+<div class="checklist">
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>What are you deciding?</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>What matters most to you?</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>What's your budget?</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>What's the timeline?</span></div>
+</div>
+<p>Now paste this into your AI tool:</p>
+<div class="prompt-box"><span class="prompt-copy" onclick="copyPrompt(this)">Copy</span><em>"I need to make a decision about [X]. Here's my situation: [paste your context]. Before you recommend anything, help me figure out what criteria I should be evaluating. What questions should I be asking that I probably haven't thought of?"</em></div>
+<div class="tip-box"><strong>Why this works:</strong> By asking AI to help you think about the decision framework first, you avoid the trap of jumping to answers before you know what questions matter.</div>`
+    },
+    {
+      phase: "Build Phase 2", time: "0:20–0:40",
+      title: "Build the Comparison",
+      content: `<p>Now build your comparison step by step:</p>
+<p><strong>Step 1:</strong> Create a framework.</p>
+<div class="prompt-box"><span class="prompt-copy" onclick="copyPrompt(this)">Copy</span><em>"Based on my criteria, create a comparison framework with 3–5 factors, weighted by how important they are to me. Then fill it in for my top 3 options."</em></div>
+<p><strong>Step 2:</strong> Challenge the AI's confidence.</p>
+<div class="prompt-box"><span class="prompt-copy" onclick="copyPrompt(this)">Copy</span><em>"Where are you least confident in this information? What did you have to guess about?"</em></div>
+<p><strong>Step 3:</strong> Get the counterargument.</p>
+<div class="prompt-box"><span class="prompt-copy" onclick="copyPrompt(this)">Copy</span><em>"What would someone who disagrees with your recommendation say? What am I not considering?"</em></div>
+<p><strong>Step 4:</strong> Format it to share.</p>
+<div class="prompt-box"><span class="prompt-copy" onclick="copyPrompt(this)">Copy</span><em>"Format this comparison as a clean table I can share with my partner/family. Include your confidence level for each data point."</em></div>
+<div class="tip-box"><strong>Critical skill:</strong> Asking AI "where are you least confident?" teaches it to be honest with you — and teaches you when to verify independently.</div>`
+    },
+    {
+      phase: "Fact-Check", time: "0:40–0:52",
+      title: "AI Makes Things Up. Verify.",
+      content: `<p>This is the most important lesson today: <strong>AI confidently states things that are wrong.</strong> It's not lying — it's generating plausible text. But plausible and true aren't the same thing.</p>
+<p>Pick one specific claim from your comparison — a price, a spec, a feature — and look it up with a real source (the manufacturer's website, a store listing, an official page).</p>
+<div class="checklist">
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Pick one specific claim from your comparison</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Verify it with a real source</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Was it accurate? Partially? Completely wrong?</span></div>
+</div>
+<div class="tip-box"><strong>Rule of thumb:</strong> Trust AI for structure, frameworks, and thinking. Verify AI for specific facts, prices, and specs. The framework is the value — the specific data points need checking.</div>`
+    },
+    {
+      phase: "Takeaway", time: "0:52–1:00",
+      title: "Export Your Comparison",
+      content: `<p>Copy your comparison document out of AI into a note or doc you own. You now have a structured decision framework you built yourself — not a listicle from a blog.</p>
+<div class="checklist">
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Export your comparison table</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Note which facts you verified and which you still need to check</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Save the conversation for reference</span></div>
+</div>
+<p><strong>What you learned today:</strong> AI is a thinking partner, not an oracle. Use it to structure your thinking and identify what matters. Then verify the specifics yourself.</p>`
+    }
+  ]
+},
+// ---- SESSION 3 ----
+{
+  id: 3,
+  title: "Write Emails That Sound Like You",
+  build: "3 real emails, drafted and ready to send",
+  audience: "Drafts folder graveyard owners",
+  steps: [
+    { phase: "Orientation", time: "0:00–0:08", title: "The Voice Problem",
+      content: `<p>Today you'll build <strong>3 real emails you've been putting off</strong> — drafted, edited, and ready to send.</p>
+<p>There are two kinds of AI-written emails. One sounds like a robot: <em>"I hope this email finds you well. I am writing to inform you that..."</em> The other sounds like a real person wrote it.</p>
+<p>The difference? The second one started with a <strong>voice sample.</strong></p>
+<div class="tip-box"><strong>Key concept:</strong> AI can write like you, but only if you show it how you write. Without a voice sample, you get Corporate Robot. With one, you get something you'd actually send.</div>` },
+    { phase: "Build Phase 1", time: "0:08–0:20", title: "Build Your Voice Profile",
+      content: `<p>Go to your Sent folder and find 3–4 emails you've written that sound like you. Copy them and paste them into your AI tool:</p>
+<div class="prompt-box"><span class="prompt-copy" onclick="copyPrompt(this)">Copy</span><em>"Read these emails I've written. Describe my writing style — tone, sentence length, formality level, any habits or patterns you notice. Don't change anything, just describe what you see."</em></div>
+<p>Then test it:</p>
+<div class="prompt-box"><span class="prompt-copy" onclick="copyPrompt(this)">Copy</span><em>"Now write me a short test email about rescheduling a dentist appointment in my voice."</em></div>
+<p>If it doesn't sound right, correct it:</p>
+<div class="prompt-box"><span class="prompt-copy" onclick="copyPrompt(this)">Copy</span><em>"Too formal. I'd never say 'at your earliest convenience.' I'd say 'whenever works.' Try again."</em></div>
+<div class="tip-box"><strong>Save this voice profile.</strong> Once the AI has described your style, you can paste that description at the start of any future email conversation. It's reusable.</div>` },
+    { phase: "Build Phase 2", time: "0:20–0:45", title: "Write Your Three Emails",
+      content: `<p>Pick 3 real emails you need to write. For each one, follow this process:</p>
+<div class="checklist">
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Tell AI the situation, the recipient, and what you want to accomplish</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Let it draft</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Read it — what's wrong? What would you never say?</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Have AI revise based on your feedback</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Final read: would you actually send this?</span></div>
+</div>
+<p>Common email types people tackle here: asking a teacher about a child's progress, following up on a contractor quote, replying to a difficult family email, requesting time off, complaint to a business.</p>
+<div class="prompt-box"><span class="prompt-copy" onclick="copyPrompt(this)">Copy</span><em>"I need to write an email to [who] about [what]. The tone should be [friendly/firm/professional]. Here's the situation: [context]. Draft it in my voice."</em></div>` },
+    { phase: "The Difficult One", time: "0:45–0:55", title: "Tackle the Email You've Been Avoiding",
+      content: `<p>You know the one. The email you've rewritten 4 times in your head. The one with emotional stakes.</p>
+<p>AI is surprisingly good at navigating tone for difficult conversations. It can help you say the hard thing without being harsh, set a boundary without burning a bridge, or ask for something you feel awkward asking for.</p>
+<div class="prompt-box"><span class="prompt-copy" onclick="copyPrompt(this)">Copy</span><em>"This is a sensitive email. I need to [describe the situation]. I want to be [honest but kind / firm but not aggressive / direct but respectful]. Here's what I'm trying to communicate: [the core message]. Help me say this in a way that's clear but won't damage the relationship."</em></div>
+<div class="tip-box"><strong>Permission granted:</strong> It's okay to use AI for emotionally difficult communication. Getting the words right matters, and having a tool that helps you find them isn't cheating — it's smart.</div>` },
+    { phase: "Takeaway", time: "0:55–1:00", title: "Send Them",
+      content: `<p>You have 3 emails ready to go. Maybe you've already sent one.</p>
+<div class="checklist">
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Save your voice profile description for reuse</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Send (or finalize) your 3 emails</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Save the conversation for your next email session</span></div>
+</div>
+<p><strong>What you learned today:</strong> AI writes better when it knows your voice. Build a voice profile once, reuse it forever. Next time you stare at a blank email, paste your voice profile in first.</p>` }
+  ]
+},
+// ---- SESSION 4 ----
+{
+  id: 4,
+  title: "Get Your Finances Organized",
+  build: "A personal budget or savings framework",
+  audience: "Anyone who knows they should budget",
+  steps: [
+    { phase: "Orientation", time: "0:00–0:08", title: "Think About Your Money (Without Judgment)",
+      content: `<p>Today you'll build a <strong>personal budget framework, spending analysis, or savings plan</strong> — based on your actual numbers.</p>
+<p>AI won't manage your money. But it can help you <em>think about</em> your money in ways that stick.</p>
+<div class="tip-box"><strong>Important:</strong> Never paste bank account numbers, passwords, or login credentials into AI. Just amounts and categories. The AI doesn't need your account info to help you budget.</div>` },
+    { phase: "Build Phase 1", time: "0:08–0:22", title: "The Financial Snapshot",
+      content: `<p>Estimate your monthly income and major expense categories. Doesn't need to be exact — ballpark is fine.</p>
+<div class="prompt-box"><span class="prompt-copy" onclick="copyPrompt(this)">Copy</span><em>"Here's my rough monthly financial picture: [income and expenses]. Don't judge me. Just help me understand where my money is going. Categorize these expenses, identify the top 3 areas where I'm spending the most, and tell me what questions I should be asking myself."</em></div>
+<p>The "don't judge me" is deliberate — it sets the tone and reduces the anxiety people feel around money conversations.</p>` },
+    { phase: "Build Phase 2", time: "0:22–0:40", title: "Build Your Framework",
+      content: `<p>Based on your situation, pick the track that fits:</p>
+<p><strong>Track A — First Budget:</strong></p>
+<div class="prompt-box"><span class="prompt-copy" onclick="copyPrompt(this)">Copy</span><em>"Help me create a simple monthly budget I'll actually follow. I've never successfully budgeted before. Make it realistic, not aspirational."</em></div>
+<p><strong>Track B — Spending Audit:</strong></p>
+<div class="prompt-box"><span class="prompt-copy" onclick="copyPrompt(this)">Copy</span><em>"Here's what I spent last month [rough list]. What patterns do you see? Where am I probably losing money without realizing it?"</em></div>
+<p><strong>Track C — Savings Goal:</strong></p>
+<div class="prompt-box"><span class="prompt-copy" onclick="copyPrompt(this)">Copy</span><em>"I want to save $[X] by [date]. Here's my current situation. Build me a plan that's specific enough to follow but flexible enough to survive real life."</em></div>` },
+    { phase: "The Hard Question", time: "0:40–0:52", title: "Ask the Uncomfortable Thing",
+      content: `<p>Ask AI one money question you've been avoiding.</p>
+<div class="prompt-box"><span class="prompt-copy" onclick="copyPrompt(this)">Copy</span><em>"Am I saving enough for retirement at this rate? Just give me the honest math."</em></div>
+<p>Or: "Can I actually afford this car payment?" Or: "What happens if I lose my job — how long can I survive on what I have?"</p>
+<p>AI gives honest math without the judgment a human advisor might convey. That's its superpower for financial conversations.</p>
+<div class="tip-box"><strong>Reminder:</strong> This is a starting point, not financial advice. If the numbers surprise you, that's the point — now you know what to talk to a real financial advisor about.</div>` },
+    { phase: "Takeaway", time: "0:52–1:00", title: "Save Your Framework",
+      content: `<div class="checklist">
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Export your budget / analysis / savings plan</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Set a calendar reminder to review it in 2 weeks</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Save the conversation for next month's check-in</span></div>
+</div>
+<p><strong>What you learned today:</strong> AI removes the emotional barrier from money conversations. It doesn't judge, it just does math. Use that to your advantage.</p>` }
+  ]
+},
+// ---- SESSION 5 ----
+{
+  id: 5,
+  title: "Turn Your Ideas into Writing",
+  build: "A complete first draft of something real",
+  audience: '"I\'ve been meaning to write that" people',
+  steps: [
+    { phase: "Orientation", time: "0:00–0:08", title: "The Blank Page Problem",
+      content: `<p>Today you'll build a <strong>complete first draft</strong> of something you've been meaning to write — a blog post, a letter, a speech, a family newsletter, a product review, a personal essay.</p>
+<p>The hardest part of writing is starting. AI eliminates the blank page — not by writing for you, but by giving you <strong>something to react to.</strong> Reacting is easier than creating from nothing.</p>
+<div class="tip-box"><strong>The process:</strong> Give AI your raw idea (even messy), get a draft back, then spend your energy on what humans are actually good at — editing, voice, nuance, truth.</div>` },
+    { phase: "Build Phase 1", time: "0:08–0:18", title: "Brain Dump",
+      content: `<p>Spend the next few minutes doing an unstructured brain dump about what you want to write. Stream of consciousness. Bullet points. Fragments. The messier the better.</p>
+<p>Then paste it into your AI tool:</p>
+<div class="prompt-box"><span class="prompt-copy" onclick="copyPrompt(this)">Copy</span><em>"Here are my raw, unorganized thoughts about [topic]. Don't write anything yet. First, help me figure out what I'm actually trying to say. What's the main point buried in here? Who am I writing this for? What structure would work best?"</em></div>` },
+    { phase: "Build Phase 2", time: "0:18–0:35", title: "The Draft",
+      content: `<p>Once the structure is clear, ask AI to write a first draft. Then the real work begins:</p>
+<div class="checklist">
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Read the draft paragraph by paragraph</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Mark what sounds like you vs. what sounds like a robot</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Rewrite the robot parts in your voice</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Add the details only you know — specific stories, examples, feelings</span></div>
+</div>
+<div class="tip-box"><strong>Facilitator mantra:</strong> If it sounds like it could have been written by anyone, it needs more of you in it.</div>` },
+    { phase: "Edit Pass", time: "0:35–0:50", title: "Make It Tighter",
+      content: `<p>Paste your edited draft back in:</p>
+<div class="prompt-box"><span class="prompt-copy" onclick="copyPrompt(this)">Copy</span><em>"Here's my revised version. Help me make it tighter — cut any sentences that don't earn their place. Flag any spots where the logic jumps or the reader might get confused."</em></div>
+<p>Then one final voice check:</p>
+<div class="prompt-box"><span class="prompt-copy" onclick="copyPrompt(this)">Copy</span><em>"Read this back to me and tell me if the tone is consistent throughout. Does any section feel like a different person wrote it?"</em></div>` },
+    { phase: "Takeaway", time: "0:50–1:00", title: "Ship It",
+      content: `<div class="checklist">
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Export your finished draft</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Give it one final read for anything that doesn't sound like you</span></div>
+</div>
+<p>It doesn't have to be perfect. You walked in with an idea and you're walking out with a draft. That's the whole game.</p>
+<p><strong>What you learned today:</strong> AI eliminates the blank page. Your job is editing, voice, and truth — the things humans are actually good at.</p>` }
+  ]
+},
+// ---- SESSION 6 ----
+{
+  id: 6,
+  title: "AI for Your Side Project",
+  build: "A 30-day action plan for your idea",
+  audience: "Dreamers ready to execute",
+  steps: [
+    { phase: "Orientation", time: "0:00–0:08", title: "The Execution Gap",
+      content: `<p>Today you'll build a <strong>concrete next step</strong> for something you've been thinking about starting — a small business, an Etsy shop, a YouTube channel, a community group, a book, an app.</p>
+<p>Everyone has ideas. The gap between "I should do this" and doing it is usually not motivation — it's not knowing the <strong>next concrete step.</strong> AI is absurdly good at breaking big fuzzy ideas into specific, ordered action items.</p>` },
+    { phase: "Build Phase 1", time: "0:08–0:22", title: "Define the Thing",
+      content: `<div class="prompt-box"><span class="prompt-copy" onclick="copyPrompt(this)">Copy</span><em>"I've been thinking about [your idea]. I'll describe it to you as messy as it is in my head. Don't polish it yet — just help me clarify what this actually is, who it's for, and what the simplest possible version would look like."</em></div>
+<p>Then challenge your assumptions:</p>
+<div class="prompt-box"><span class="prompt-copy" onclick="copyPrompt(this)">Copy</span><em>"What are the 3 biggest assumptions I'm making that could be wrong?"</em></div>
+<div class="tip-box"><strong>This prevents the trap</strong> of building something nobody wants. Better to stress-test the idea in 15 minutes with AI than in 6 months with your savings.</div>` },
+    { phase: "Build Phase 2", time: "0:22–0:42", title: "The 30-Day Roadmap",
+      content: `<div class="prompt-box"><span class="prompt-copy" onclick="copyPrompt(this)">Copy</span><em>"Give me a 30-day action plan to go from where I am today to [specific milestone]. I can spend about [X] hours per week on this. Make every action item specific enough that I know exactly what 'done' looks like."</em></div>
+<p>Then drill into Day 1:</p>
+<div class="prompt-box"><span class="prompt-copy" onclick="copyPrompt(this)">Copy</span><em>"What should I literally do in the next 2 hours to start? Be specific — what tools, what websites, what exact steps."</em></div>` },
+    { phase: "Name & Pitch", time: "0:42–0:52", title: "Make It Real",
+      content: `<p>Quick exercise: ask AI to help name the project, write a one-sentence pitch, or draft the "About" description. Something tangible that makes it feel real.</p>
+<div class="prompt-box"><span class="prompt-copy" onclick="copyPrompt(this)">Copy</span><em>"Give me 5 name options for this project. Then write a one-sentence pitch I could use to describe it to someone at a dinner party."</em></div>` },
+    { phase: "Takeaway", time: "0:52–1:00", title: "Commit",
+      content: `<div class="checklist">
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Save your 30-day roadmap</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Write down your Day 1 action</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Set a calendar reminder for Day 1</span></div>
+</div>
+<p>You walked in with a daydream and you're walking out with a plan. The plan is free. Execution is the price.</p>` }
+  ]
+},
+// ---- SESSION 7 ----
+{
+  id: 7,
+  title: "Make AI Work Your Way",
+  build: "Custom instructions that make AI sound like you",
+  audience: "Repeat users tired of re-explaining",
+  steps: [
+    { phase: "Orientation", time: "0:00–0:10", title: "Why Defaults Suck",
+      content: `<p>Today you'll build a set of <strong>custom instructions</strong> that make your AI tool behave the way you want by default.</p>
+<p>Right now, every time you open AI, it treats you like a stranger. You have to re-explain who you are, how you like to communicate, what you're working on. Custom instructions fix that.</p>
+<div class="tip-box"><strong>Key concept:</strong> You can train AI to know who you are, how you work, and what you hate. You just have to tell it once.</div>` },
+    { phase: "Build Phase 1", time: "0:10–0:25", title: "Build Your Custom Instructions",
+      content: `<p>Build your custom instructions by filling in these categories:</p>
+<div class="checklist">
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span><strong>Who you are:</strong> "I'm a [parent of 3 / small business owner / teacher / contractor]. I live in [city]."</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span><strong>How you want AI to talk to you:</strong> "Be direct. Don't over-explain. Skip the caveats. Use plain language."</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span><strong>What you use AI for most:</strong> "I mostly use AI for [email drafting / research / meal planning / business ideas]."</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span><strong>What you hate:</strong> "Never start with 'Great question!' Never use bullet points when a sentence will do. Don't apologize."</span></div>
+</div>
+<p>Write these out and paste them into your AI tool's custom instructions (ChatGPT: Settings → Custom Instructions; Claude: Project instructions).</p>` },
+    { phase: "Build Phase 2", time: "0:25–0:40", title: "Test Drive",
+      content: `<p>Set your custom instructions, then replay a conversation you've had before. Compare the old output vs. the new. Adjust anything that doesn't sound right.</p>
+<div class="prompt-box"><span class="prompt-copy" onclick="copyPrompt(this)">Copy</span><em>"Help me plan next week's dinners."</em></div>
+<p>Notice the difference? With custom instructions, it already knows your family size, dietary restrictions, cooking level, and communication style. No re-explaining.</p>` },
+    { phase: "Power Moves", time: "0:40–0:52", title: "Templates, Context Docs & Chains",
+      content: `<p>Three advanced techniques:</p>
+<p><strong>1. Saved prompts:</strong> Templates for things you do repeatedly.</p>
+<div class="prompt-box"><span class="prompt-copy" onclick="copyPrompt(this)">Copy</span><em>"Here's how I want you to write emails for me: [paste your voice profile from Session 3]. Use this style every time I ask you to draft an email."</em></div>
+<p><strong>2. Context documents:</strong> Background info you paste at the start of important conversations (your resume, your business description, your family's dietary info).</p>
+<p><strong>3. Follow-up chains:</strong> Reference earlier conversations or build on previous work by copying key outputs into new conversations.</p>` },
+    { phase: "Takeaway", time: "0:52–1:00", title: "Your AI Now Works Like You",
+      content: `<div class="checklist">
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Custom instructions are set and tested</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>At least one saved prompt template created</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>One context document saved for future use</span></div>
+</div>
+<p><strong>What you learned today:</strong> Your AI now works differently from everyone else's — because it works like you. That's the difference between a tool and your tool.</p>` }
+  ]
+},
+// ---- SESSION 8 ----
+{
+  id: 8,
+  title: "Build Your AI Toolkit",
+  build: "A personal AI playbook with saved prompts",
+  audience: "Anyone ready to get systematic",
+  steps: [
+    { phase: "Orientation", time: "0:00–0:10", title: "The Toolkit Mindset",
+      content: `<p>Today you'll build a <strong>personal AI playbook</strong> — your top 5 use cases, saved prompts for each, and a plan for what to learn next.</p>
+<p>Most people use AI for the same 2–3 things. Today we're being intentional about building a system — figuring out where AI saves you the most time, building reusable prompts, and identifying blind spots.</p>` },
+    { phase: "Build Phase 1", time: "0:10–0:25", title: "Audit Your Usage",
+      content: `<p>Scroll through your AI conversation history. What do you actually use this for? What works? Where do you get frustrated?</p>
+<div class="prompt-box"><span class="prompt-copy" onclick="copyPrompt(this)">Copy</span><em>"Here's a list of everything I've used you for recently: [list]. Which of these saves me the most time? Which could I be doing better? What am I probably NOT using AI for that I should try, given what you know about me?"</em></div>` },
+    { phase: "Build Phase 2", time: "0:25–0:45", title: "Build Your Top 5",
+      content: `<p>For each of your top 5 use cases, build three things:</p>
+<div class="checklist">
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span><strong>Use case 1:</strong> Saved prompt template + quality check + when to use vs. not</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span><strong>Use case 2:</strong> Saved prompt template + quality check + when to use vs. not</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span><strong>Use case 3:</strong> Saved prompt template + quality check + when to use vs. not</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span><strong>Use case 4:</strong> Saved prompt template + quality check + when to use vs. not</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span><strong>Use case 5:</strong> Saved prompt template + quality check + when to use vs. not</span></div>
+</div>
+<p>Put all five into a single document. This is your playbook.</p>` },
+    { phase: "What's Next", time: "0:45–0:55", title: "Find Your Growth Edge",
+      content: `<div class="prompt-box"><span class="prompt-copy" onclick="copyPrompt(this)">Copy</span><em>"Based on how I use you, what's the next skill I should learn? What capability am I not using that would make the biggest difference for someone like me?"</em></div>
+<p>AI is good at identifying your gaps — the things you don't know you don't know. Let it show you what's next.</p>` },
+    { phase: "Takeaway", time: "0:55–1:00", title: "Your Playbook",
+      content: `<div class="checklist">
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Export your AI playbook document</span></div>
+  <div class="checklist-item"><div class="checklist-check" onclick="this.classList.toggle('checked')"></div><span>Set a monthly reminder to update it</span></div>
+</div>
+<p>You didn't just learn AI this month. You built a system. That's the difference between knowing about a tool and actually using it.</p>
+<p><strong>Congratulations.</strong> Show up. Build something. You did.</p>` }
+  ]
+}
+];
+
+// ===================================================================
+// APP STATE
+// ===================================================================
+let currentSession = null;
+let currentStep = 0;
+let timerInterval = null;
+let elapsedSeconds = 0;
+let ttsEnabled = false;
+let synth = window.speechSynthesis;
+
+// ===================================================================
+// LOGIN
+// ===================================================================
+function handleLogin(e) {
+  e.preventDefault();
+  const input = document.getElementById('pw-input');
+  const error = document.getElementById('login-error');
+  if (input.value === ACCESS_CODE) {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('picker-screen').style.display = 'block';
+    sessionStorage.setItem('sl-auth', '1');
+    renderSessionPicker();
+  } else {
+    input.classList.add('error');
+    error.textContent = 'Incorrect access code. Ask your facilitator.';
+    setTimeout(() => input.classList.remove('error'), 400);
+    input.value = '';
+    input.focus();
+  }
+  return false;
+}
+
+// Check if already authed this browser session
+if (sessionStorage.getItem('sl-auth') === '1') {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('picker-screen').style.display = 'block';
+  renderSessionPicker();
+}
+
+// ===================================================================
+// SESSION PICKER
+// ===================================================================
+function renderSessionPicker() {
+  const grid = document.getElementById('session-grid');
+  grid.innerHTML = SESSIONS.map(s => `
+    <div class="session-pick-card" onclick="startSession(${s.id})">
+      <div class="spc-num">SESSION ${String(s.id).padStart(2,'0')}</div>
+      <div class="spc-title">${s.title}</div>
+      <div class="spc-build">You'll build: ${s.build}</div>
+      <div class="spc-duration">60 minutes · ${s.steps.length} phases · ${s.audience}</div>
+    </div>
+  `).join('');
+}
+
+// ===================================================================
+// LESSON ENGINE
+// ===================================================================
+function startSession(id) {
+  currentSession = SESSIONS.find(s => s.id === id);
+  currentStep = 0;
+  elapsedSeconds = 0;
+  document.getElementById('picker-screen').style.display = 'none';
+  document.getElementById('lesson-screen').style.display = 'block';
+  document.getElementById('topbar-title').textContent = currentSession.title;
+  renderStep();
+  startTimer();
+}
+
+function renderStep() {
+  const step = currentSession.steps[currentStep];
+  const total = currentSession.steps.length;
+
+  // Phase dots
+  const indicator = document.getElementById('phase-indicator');
+  indicator.innerHTML = currentSession.steps.map((s, i) => {
+    let cls = 'phase-dot';
+    if (i < currentStep) cls += ' completed';
+    else if (i === currentStep) cls += ' current';
+    return `<div class="${cls}"></div>`;
+  }).join('');
+
+  // Content
+  const container = document.getElementById('step-container');
+  container.innerHTML = `
+    <div class="step-phase-label">${step.phase} · Step ${currentStep + 1} of ${total}</div>
+    <div class="step-title">${step.title}</div>
+    <div class="step-time"><span>${step.time}</span></div>
+    <div class="step-content">${step.content}</div>
+  `;
+
+  // Nav buttons
+  document.getElementById('prev-btn').style.visibility = currentStep === 0 ? 'hidden' : 'visible';
+  const nextBtn = document.getElementById('next-btn');
+  if (currentStep === total - 1) {
+    nextBtn.textContent = 'Complete Session ✓';
+    nextBtn.className = 'step-nav-btn step-nav-finish';
+  } else {
+    nextBtn.textContent = 'Continue →';
+    nextBtn.className = 'step-nav-btn step-nav-next';
+  }
+
+  // Scroll to top
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  // TTS
+  if (ttsEnabled) speakStep();
+}
+
+function nextStep() {
+  if (currentStep < currentSession.steps.length - 1) {
+    currentStep++;
+    renderStep();
+  } else {
+    showCompletion();
+  }
+}
+
+function prevStep() {
+  if (currentStep > 0) {
+    currentStep--;
+    renderStep();
+  }
+}
+
+function showCompletion() {
+  stopTimer();
+  synth.cancel();
+  const mins = Math.floor(elapsedSeconds / 60);
+  document.getElementById('step-container').innerHTML = `
+    <div class="completion">
+      <div class="completion-icon">🎉</div>
+      <h2>Session Complete</h2>
+      <p>You finished <strong>${currentSession.title}</strong> in ${mins} minutes. Don't forget to save your work — what you built today is yours.</p>
+      <button class="step-nav-btn step-nav-next" onclick="exitLesson()" style="margin-top:1rem;">← Back to Sessions</button>
+    </div>
+  `;
+  document.getElementById('phase-indicator').innerHTML =
+    currentSession.steps.map(() => '<div class="phase-dot completed"></div>').join('');
+  document.getElementById('prev-btn').style.visibility = 'hidden';
+  document.getElementById('next-btn').style.display = 'none';
+}
+
+function exitLesson() {
+  stopTimer();
+  synth.cancel();
+  document.getElementById('lesson-screen').style.display = 'none';
+  document.getElementById('picker-screen').style.display = 'block';
+  document.getElementById('next-btn').style.display = '';
+}
+
+// ===================================================================
+// TIMER & NUDGES
+// ===================================================================
+function startTimer() {
+  stopTimer();
+  elapsedSeconds = 0;
+  updateTimerDisplay();
+  timerInterval = setInterval(() => {
+    elapsedSeconds++;
+    updateTimerDisplay();
+    checkNudges();
+  }, 1000);
+}
+
+function stopTimer() {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+}
+
+function updateTimerDisplay() {
+  const remaining = Math.max(0, 3600 - elapsedSeconds);
+  const mins = Math.floor(remaining / 60);
+  const secs = remaining % 60;
+  const display = document.getElementById('timer-display');
+  display.textContent = `${mins}:${String(secs).padStart(2, '0')}`;
+
+  // Color coding
+  display.className = 'timer-display';
+  if (elapsedSeconds < 2400) display.classList.add('timer-green');
+  else if (elapsedSeconds < 3300) display.classList.add('timer-amber');
+  else display.classList.add('timer-red');
+
+  // Progress bar
+  const bar = document.getElementById('timer-bar-fill');
+  const pct = Math.min(100, (elapsedSeconds / 3600) * 100);
+  bar.style.width = pct + '%';
+  if (elapsedSeconds < 2400) bar.style.backgroundColor = 'var(--green)';
+  else if (elapsedSeconds < 3300) bar.style.backgroundColor = 'var(--amber)';
+  else bar.style.backgroundColor = 'var(--red)';
+}
+
+function checkNudges() {
+  const banner = document.getElementById('nudge-banner');
+  let msg = null;
+  if (elapsedSeconds === 2400) msg = "⏱ 20 minutes left — great pace, keep building.";
+  else if (elapsedSeconds === 3000) msg = "⏱ 10 minutes left — start wrapping up your deliverable.";
+  else if (elapsedSeconds === 3300) msg = "⏱ 5 minutes — save your work and export what you've built.";
+  else if (elapsedSeconds === 3540) msg = "⏱ 1 minute — make sure everything is saved!";
+
+  if (msg) {
+    banner.textContent = msg;
+    banner.classList.add('visible');
+    setTimeout(() => banner.classList.remove('visible'), 5000);
+  }
+}
+
+// ===================================================================
+// TEXT-TO-SPEECH
+// ===================================================================
+function toggleTTS() {
+  ttsEnabled = !ttsEnabled;
+  const btn = document.getElementById('tts-btn');
+  btn.classList.toggle('active', ttsEnabled);
+  btn.textContent = ttsEnabled ? '🔊 Listening' : '🔊 Listen';
+  if (ttsEnabled) speakStep();
+  else synth.cancel();
+}
+
+function speakStep() {
+  synth.cancel();
+  if (!ttsEnabled || !currentSession) return;
+  const step = currentSession.steps[currentStep];
+  // Extract plain text from HTML
+  const tmp = document.createElement('div');
+  tmp.innerHTML = step.content;
+  const text = tmp.textContent || tmp.innerText;
+  const utter = new SpeechSynthesisUtterance(step.title + '. ' + text);
+  utter.rate = 0.95;
+  utter.pitch = 1;
+  synth.speak(utter);
+}
+
+// ===================================================================
+// COPY PROMPT
+// ===================================================================
+function copyPrompt(btn) {
+  const box = btn.parentElement;
+  const text = box.querySelector('em')?.textContent || box.textContent.replace('Copy', '').trim();
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = 'Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+</script>
+</body>
+</html>
